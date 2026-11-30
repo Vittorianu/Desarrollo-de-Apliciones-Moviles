@@ -3,13 +3,6 @@
 
 Aplicación Android para gestionar clientes, cotizaciones, órdenes de compra y facturación de una empresa comercial.
 
-## Equipo
-
-- Integrantes: completar con los nombres oficiales del equipo antes de entregar.
-- Planificación: agregar el enlace/captura del tablero Trello del equipo.
-
-No se inventan integrantes, actividad de Trello ni contribuciones Git; esos antecedentes deben corresponder al trabajo real del equipo.
-
 ## Funcionalidades
 
 - Inicio de sesión demo por roles, gestión de clientes y contactos.
