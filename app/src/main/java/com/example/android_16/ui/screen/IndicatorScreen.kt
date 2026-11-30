@@ -12,12 +12,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -25,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.android_16.ui.components.StatCard
+import com.example.android_16.model.Moneda
 import com.example.android_16.viewmodel.IndicadoresViewModel
 import java.util.Locale
 
@@ -34,8 +37,15 @@ fun IndicatorScreen(
     onVolver: () -> Unit
 ) {
     val cotizaciones by viewModel.cotizaciones.collectAsState()
+    val indicadores by viewModel.indicadores.collectAsState()
+    val cargandoIndicadores by viewModel.cargandoIndicadores.collectAsState()
+    val errorIndicadores by viewModel.errorIndicadores.collectAsState()
     val resumen = viewModel.calcularIndicadores(cotizaciones)
     val scrollState = rememberScrollState()
+
+    LaunchedEffect(Unit) {
+        viewModel.actualizarIndicadores()
+    }
 
     Scaffold { innerPadding ->
         Column(
@@ -103,6 +113,32 @@ fun IndicatorScreen(
                 valor = "UF ${resumen.montoAceptadoFacturadoUF}",
                 subtitulo = "Unidades de Fomento"
             )
+
+            Text(text = "Indicadores económicos (Mindicador.cl)", fontWeight = FontWeight.Bold)
+            indicadores.forEach { indicador ->
+                val etiqueta = when (indicador.moneda) {
+                    Moneda.USD -> "Dólar observado"
+                    Moneda.UF -> "Unidad de Fomento"
+                    Moneda.CLP -> "Peso chileno"
+                }
+                Text(
+                    text = "$etiqueta: ${indicador.moneda.simbolo} ${String.format(Locale.US, "%,.2f", indicador.valorCLP)} · ${indicador.fecha}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            errorIndicadores?.let { mensaje ->
+                Text(text = mensaje, style = MaterialTheme.typography.bodySmall)
+            }
+            if (cargandoIndicadores) {
+                CircularProgressIndicator()
+            }
+            OutlinedButton(
+                onClick = viewModel::actualizarIndicadores,
+                enabled = !cargandoIndicadores,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (cargandoIndicadores) "Actualizando..." else "Actualizar indicadores")
+            }
 
             // Counts by Commercial State
             Text(text = "Volumen por Estado Comercial", fontWeight = FontWeight.Bold)

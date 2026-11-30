@@ -26,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -45,6 +46,11 @@ fun ClientListScreen(
 ) {
     val clientes by viewModel.clientes.collectAsState()
     val busqueda by viewModel.busqueda.collectAsState()
+    val estadoMicroservicio by viewModel.estadoMicroservicio.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.sincronizarClientes()
+    }
 
     val clientesFiltrados = clientes.filter { cli ->
         val query = busqueda.lowercase()
@@ -82,6 +88,15 @@ fun ClientListScreen(
             )
 
             Spacer(modifier = Modifier.height(12.dp))
+
+            estadoMicroservicio?.let { estado ->
+                Text(
+                    text = estado,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
 
             if (clientesFiltrados.isEmpty()) {
                 Column(

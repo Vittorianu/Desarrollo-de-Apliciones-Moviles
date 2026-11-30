@@ -23,4 +23,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Android_16"
-include(":app")
+include(":app", ":backend")

@@ -1,11 +1,17 @@
 package com.example.android_16.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.android_16.data.LocalDatabaseRepository
+import com.example.android_16.data.MindicadorRepository
 import com.example.android_16.model.Cotizacion
 import com.example.android_16.model.EstadoCotizacion
+import com.example.android_16.model.IndicadorEconomico
 import com.example.android_16.model.Moneda
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
 data class ResumenIndicadores(
@@ -23,8 +29,34 @@ data class ResumenIndicadores(
 class IndicadoresViewModel : ViewModel() {
 
     private val repository = LocalDatabaseRepository
+    private val indicadorRemoto = MindicadorRepository()
 
     val cotizaciones: StateFlow<List<Cotizacion>> = repository.cotizaciones
+    private val _indicadores = MutableStateFlow(repository.indicadores.value)
+    val indicadores: StateFlow<List<IndicadorEconomico>> = _indicadores.asStateFlow()
+    private val _cargandoIndicadores = MutableStateFlow(false)
+    val cargandoIndicadores: StateFlow<Boolean> = _cargandoIndicadores.asStateFlow()
+    private val _errorIndicadores = MutableStateFlow<String?>(null)
+    val errorIndicadores: StateFlow<String?> = _errorIndicadores.asStateFlow()
+
+    fun actualizarIndicadores() {
+        viewModelScope.launch {
+            _cargandoIndicadores.value = true
+            _errorIndicadores.value = null
+            try {
+                val actuales = indicadorRemoto.obtenerIndicadores()
+                if (actuales.isEmpty()) {
+                    _errorIndicadores.value = "La API no devolvió indicadores. Se conservan los datos de prueba."
+                } else {
+                    _indicadores.value = actuales
+                }
+            } catch (error: Exception) {
+                _errorIndicadores.value = "No fue posible actualizar. Se conservan los datos de prueba."
+            } finally {
+                _cargandoIndicadores.value = false
+            }
+        }
+    }
 
     fun calcularIndicadores(lista: List<Cotizacion>): ResumenIndicadores {
         val borradores = lista.count { it.estadoComercial == EstadoCotizacion.BORRADOR }

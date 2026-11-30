@@ -106,16 +106,36 @@ object LocalDatabaseRepository {
             ),
             estadoComercial = EstadoCotizacion.ACEPTADA,
             estadoSync = EstadoSincronizacion.SINCRONIZADO
+        ),
+        Cotizacion(
+            id = "COT-1003",
+            folio = "COT-2026-003",
+            empresaId = "EMP-001",
+            usuarioPropietarioId = "USR-03",
+            clienteId = "CLI-101",
+            clienteNombre = "Constructora El Roble SpA",
+            contactoEmail = "rgomez@elroble.cl",
+            fechaCreacion = LocalDate.now().minusDays(8),
+            moneda = Moneda.CLP,
+            items = listOf(
+                ItemCotizacion("ITM-4", "Mantención de equipamiento industrial", "SER", 1.0, 185000.0)
+            ),
+            estadoComercial = EstadoCotizacion.FACTURADA,
+            estadoSync = EstadoSincronizacion.SINCRONIZADO
         )
     )
 
     private val _cotizaciones = MutableStateFlow<List<Cotizacion>>(cotizacionesIniciales)
     val cotizaciones: StateFlow<List<Cotizacion>> = _cotizaciones.asStateFlow()
 
-    private val _ordenesCompra = MutableStateFlow<List<OrdenCompra>>(emptyList())
+    private val _ordenesCompra = MutableStateFlow(
+        listOf(OrdenCompra("OC-DEMO-1", "COT-1002", "OC-7781", LocalDate.now().minusDays(1), "Compra de licencias SaaS"))
+    )
     val ordenesCompra: StateFlow<List<OrdenCompra>> = _ordenesCompra.asStateFlow()
 
-    private val _facturas = MutableStateFlow<List<Factura>>(emptyList())
+    private val _facturas = MutableStateFlow(
+        listOf(Factura("FAC-DEMO-1", "COT-1003", "F-2026-003", LocalDate.now().minusDays(3), 220150.0))
+    )
     val facturas: StateFlow<List<Factura>> = _facturas.asStateFlow()
 
     // Economic Indicators Cache
@@ -191,6 +211,13 @@ object LocalDatabaseRepository {
     fun desactivarCliente(clienteId: String) {
         _clientes.update { list ->
             list.map { if (it.id == clienteId) it.copy(activo = false) else it }
+        }
+    }
+
+    fun aplicarClienteDesdeServidor(cliente: Cliente) {
+        _clientes.update { list ->
+            val index = list.indexOfFirst { it.id == cliente.id }
+            if (index >= 0) list.toMutableList().apply { set(index, cliente) } else list + cliente
         }
     }
 

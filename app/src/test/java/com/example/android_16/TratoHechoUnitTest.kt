@@ -1,6 +1,8 @@
 package com.example.android_16
 
 import com.example.android_16.data.LocalDatabaseRepository
+import com.example.android_16.data.MindicadorValue
+import com.example.android_16.data.mapearIndicador
 import com.example.android_16.model.EstadoCotizacion
 import com.example.android_16.model.ItemCotizacion
 import com.example.android_16.model.Moneda
@@ -85,5 +87,43 @@ class TratoHechoUnitTest {
         assertNotNull(copia)
         assertEquals(EstadoCotizacion.BORRADOR, copia?.estadoComercial)
         assertTrue(copia?.id != original.id)
+    }
+
+    @Test
+    fun mapeaIndicadorExternoConFechaYFuente() {
+        val indicador = mapearIndicador(
+            Moneda.USD,
+            MindicadorValue("2026-11-30T03:00:00.000Z", 945.25)
+        )
+
+        assertNotNull(indicador)
+        assertEquals(Moneda.USD, indicador?.moneda)
+        assertEquals(945.25, indicador?.valorCLP ?: 0.0, 0.0)
+        assertEquals("2026-11-30", indicador?.fecha.toString())
+        assertEquals("Mindicador.cl", indicador?.fuente)
+    }
+
+    @Test
+    fun rechazaIndicadorExternoSinFechaOVolumenValido() {
+        assertEquals(
+            null,
+            mapearIndicador(Moneda.UF, MindicadorValue("fecha-invalida", 38420.0))
+        )
+        assertEquals(
+            null,
+            mapearIndicador(Moneda.UF, MindicadorValue("2026-11-30", 0.0))
+        )
+    }
+
+    @Test
+    fun datosDemoIncluyenOrdenYFacturaRelacionadas() {
+        val repo = LocalDatabaseRepository
+
+        assertTrue(repo.ordenesCompra.value.any { it.cotizacionId == "COT-1002" })
+        assertTrue(repo.facturas.value.any { it.cotizacionId == "COT-1003" })
+        assertEquals(
+            EstadoCotizacion.FACTURADA,
+            repo.cotizaciones.value.first { it.id == "COT-1003" }.estadoComercial
+        )
     }
 }
