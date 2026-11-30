@@ -2,18 +2,20 @@
 
 ## Estado de finalización
 
-El proyecto Trato Hecho se completó y verificó en Ubuntu. La aplicación Android está desarrollada con Kotlin y Jetpack Compose; se añadió un microservicio Spring Boot con H2, CRUD de clientes y datos de prueba; y se integró Mindicador.cl mediante Retrofit.
+El proyecto Trato Hecho se completó y verificó en Ubuntu. La aplicación Android está desarrollada con Kotlin y Jetpack Compose; se añadió un microservicio Spring Boot con H2 persistente y CRUD de clientes, cotizaciones, órdenes y facturas; y se integró Mindicador.cl mediante Retrofit.
 
 La validación realizada en Ubuntu fue satisfactoria para:
 
 - `:backend:test`: pruebas del CRUD REST con H2 y registros demo.
-- `:app:testDebugUnitTest`: pruebas unitarias Android.
+- `:app:jacocoTestCoverageVerification`: pruebas unitarias Android y gate JaCoCo >= 80% en lógica de datos, modelo y ViewModels.
 - `:app:assembleDebug`: generación del APK debug.
 - Prueba del endpoint expuesto por ngrok: sin credenciales respondió `401`; con Basic Auth respondió `200` y devolvió los clientes demo.
 
-El proyecto está funcional para demostración y evaluación técnica de esos flujos. No se debe declarar que toda la pauta está cerrada al 100%: todavía falta generar y entregar un APK `release` firmado con el keystore oficial del equipo, medir formalmente la cobertura exigida de 80%, completar integrantes y evidencia real de Trello/colaboración. La llave privada no se incluye en el repositorio.
+JaCoCo reportó 80.96% de líneas cubiertas en el alcance configurado. El reporte se puede regenerar en cada máquina; el HTML no se versiona porque se produce bajo `build/`.
 
-La base H2 y el almacenamiento local de la app son de demostración: H2 vive en memoria y los datos comerciales locales de Android también se reinician al cerrar el proceso.
+El proyecto está funcional para demostración y evaluación técnica de esos flujos. No se debe declarar que toda la pauta está cerrada al 100%: todavía falta generar y entregar un APK `release` firmado con el keystore oficial del equipo, completar integrantes y evidencia real de Trello/colaboración. La llave privada no se incluye en el repositorio.
+
+H2 persiste en un archivo del backend y DataStore conserva el snapshot comercial en el dispositivo. Ambos son datos de demostración y pueden borrarse manualmente al eliminar el archivo H2 o limpiar los datos de la app.
 
 ## Requisitos para Windows
 
@@ -41,8 +43,16 @@ No abrir solamente la carpeta `app`: el backend está incluido como subproyecto 
 Abrir PowerShell en la carpeta raíz del proyecto y ejecutar:
 
 ```powershell
-.\gradlew.bat :backend:test :app:testDebugUnitTest
+.\gradlew.bat :backend:test :app:jacocoTestCoverageVerification
 ```
+
+El gate falla si JaCoCo mide menos del 80% de líneas cubiertas. Para generar el reporte HTML:
+
+```powershell
+.\gradlew.bat :app:jacocoTestReport
+```
+
+Reporte: `app\build\reports\jacoco\jacocoTestReport\html\index.html`.
 
 Para confirmar que compila el APK debug:
 
@@ -67,7 +77,7 @@ Terminal 1, iniciar el backend:
 .\gradlew.bat :backend:bootRun
 ```
 
-Esperar el mensaje `Tomcat started on port 8080`. Mantener esta terminal abierta durante la evaluación. La base H2 se carga con `CLI-101` y `CLI-102` al iniciar.
+Esperar el mensaje `Tomcat started on port 8080`. Mantener esta terminal abierta durante la evaluación. H2 carga `CLI-101` y `CLI-102` la primera vez y conserva altas/cambios al reiniciar.
 
 Terminal 2, compilar e instalar la app en el emulador arrancado:
 
@@ -89,7 +99,7 @@ Flujo sugerido para observar la integración:
 3. Crear o editar un cliente y confirmar el resultado local y remoto.
 4. Abrir cotizaciones y probar los registros demo en estados enviada, aceptada y facturada.
 5. Abrir indicadores y observar dólar/UF de Mindicador.cl. Sin Internet se conservan los valores demo.
-6. Probar órdenes y factura con los datos existentes. La API propia cubre el CRUD de clientes; facturación y cotizaciones se mantienen en el flujo local de demostración.
+6. Crear o actualizar una cotización, orden de compra y factura; el estado de sincronización aparece en las pantallas. Los registros sobreviven reinicios del backend y de la app.
 
 ## Comprobar endpoints desde Windows
 
@@ -124,6 +134,9 @@ Endpoints disponibles:
 - `POST http://localhost:8080/api/v1/clientes`
 - `PUT http://localhost:8080/api/v1/clientes/{id}`
 - `DELETE http://localhost:8080/api/v1/clientes/{id}` (desactivación lógica)
+- `GET/POST/PUT/DELETE http://localhost:8080/api/v1/cotizaciones[/id]`
+- `GET/POST/PUT/DELETE http://localhost:8080/api/v1/ordenes-compra[/id]`
+- `GET/POST/PUT/DELETE http://localhost:8080/api/v1/facturas[/id]`
 
 ## Evaluación usando ngrok
 
@@ -164,7 +177,7 @@ Completar antes de entregar la versión final:
 - Nombres reales de integrantes.
 - Evidencia real de Trello y distribución de tareas.
 - Commits reales atribuibles a los integrantes.
-- Reporte reproducible de cobertura y evidencia del umbral solicitado por la pauta.
+- Adjuntar el reporte reproducible JaCoCo que verifica el umbral de cobertura solicitado por la pauta.
 - APK release firmado con el keystore oficial, según las reglas de entrega del curso.
 
 Esta guía describe el estado técnico comprobado del proyecto; no sustituye evidencias académicas que solo el equipo puede aportar.

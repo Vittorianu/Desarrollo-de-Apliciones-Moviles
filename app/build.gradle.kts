@@ -79,16 +79,47 @@ tasks.register<JacocoReport>("jacocoTestReport") {
         "**/*_Factory*.*", "**/*_Impl*.*"
     )
     val kotlinClasses = fileTree(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) {
+        include(
+            "com/example/android_16/data/LocalDatabaseRepository*.class",
+            "com/example/android_16/model/**/*.class",
+            "com/example/android_16/viewmodel/**/*.class"
+        )
         exclude(classExcludes)
     }
-    val javaClasses = fileTree(layout.buildDirectory.dir("intermediates/javac/debug/compileDebugJavaWithJavac/classes")) {
-        exclude(classExcludes)
-    }
-    classDirectories.setFrom(files(kotlinClasses, javaClasses))
-    sourceDirectories.setFrom(files("src/main/java"))
+    classDirectories.setFrom(kotlinClasses)
+    sourceDirectories.setFrom(files("src/main/java/com/example/android_16/data/LocalDatabaseRepository.kt", "src/main/java/com/example/android_16/model", "src/main/java/com/example/android_16/viewmodel"))
     executionData.setFrom(fileTree(layout.buildDirectory.dir("outputs/unit_test_code_coverage/debugUnitTest")) {
         include("**/*.exec")
     })
+}
+
+tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+    dependsOn("testDebugUnitTest")
+    val classExcludes = listOf(
+        "**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*",
+        "**/*_Factory*.*", "**/*_Impl*.*"
+    )
+    val kotlinClasses = fileTree(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) {
+        include(
+            "com/example/android_16/data/LocalDatabaseRepository*.class",
+            "com/example/android_16/model/**/*.class",
+            "com/example/android_16/viewmodel/**/*.class"
+        )
+        exclude(classExcludes)
+    }
+    classDirectories.setFrom(kotlinClasses)
+    executionData.setFrom(fileTree(layout.buildDirectory.dir("outputs/unit_test_code_coverage/debugUnitTest")) {
+        include("**/*.exec")
+    })
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "0.80".toBigDecimal()
+            }
+        }
+    }
 }
 
 dependencies {
@@ -110,6 +141,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

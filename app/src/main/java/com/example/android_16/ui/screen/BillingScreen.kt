@@ -46,6 +46,7 @@ fun BillingScreen(
     val aceptadas = cotizaciones.filter { it.estadoComercial == EstadoCotizacion.ACEPTADA }
 
     val state by viewModel.formState.collectAsState()
+    val estadoMicroservicio by viewModel.estadoMicroservicio.collectAsState()
     val scrollState = rememberScrollState()
 
     var cotMenuExpanded by remember { mutableStateOf(false) }
@@ -64,6 +65,7 @@ fun BillingScreen(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
+            estadoMicroservicio?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 
             // Select Accepted Quote
             ExposedDropdownMenuBox(

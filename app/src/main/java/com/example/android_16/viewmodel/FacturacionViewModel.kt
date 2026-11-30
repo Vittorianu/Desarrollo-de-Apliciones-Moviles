@@ -1,7 +1,9 @@
 package com.example.android_16.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.android_16.data.LocalDatabaseRepository
+import com.example.android_16.data.RegistrosApiProvider
 import com.example.android_16.model.Cotizacion
 import com.example.android_16.model.EstadoCotizacion
 import com.example.android_16.model.Factura
@@ -11,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 data class FacturacionFormState(
@@ -34,6 +37,8 @@ class FacturacionViewModel : ViewModel() {
 
     private val _formState = MutableStateFlow(FacturacionFormState())
     val formState: StateFlow<FacturacionFormState> = _formState.asStateFlow()
+    private val _estadoMicroservicio = MutableStateFlow<String?>(null)
+    val estadoMicroservicio: StateFlow<String?> = _estadoMicroservicio.asStateFlow()
 
     fun seleccionarCotizacion(cot: Cotizacion) {
         _formState.update { 
@@ -84,6 +89,11 @@ class FacturacionViewModel : ViewModel() {
         return when (res) {
             is Resultado.Exito -> {
                 _formState.update { it.copy(mensajeExito = res.datos, numeroOrdenCompra = "", obsOrdenCompra = "") }
+                viewModelScope.launch {
+                    runCatching { RegistrosApiProvider.guardarOrden(orden) }
+                        .onSuccess { _estadoMicroservicio.value = "Orden de compra sincronizada con Spring Boot." }
+                        .onFailure { _estadoMicroservicio.value = "Orden guardada localmente; microservicio sin conexión." }
+                }
                 true
             }
             is Resultado.Error -> {
@@ -121,6 +131,11 @@ class FacturacionViewModel : ViewModel() {
         return when (res) {
             is Resultado.Exito -> {
                 _formState.update { it.copy(mensajeExito = res.datos, folioFactura = "", cotizacionSeleccionada = null) }
+                viewModelScope.launch {
+                    runCatching { RegistrosApiProvider.guardarFactura(factura) }
+                        .onSuccess { _estadoMicroservicio.value = "Factura sincronizada con Spring Boot." }
+                        .onFailure { _estadoMicroservicio.value = "Factura guardada localmente; microservicio sin conexión." }
+                }
                 true
             }
             is Resultado.Error -> {

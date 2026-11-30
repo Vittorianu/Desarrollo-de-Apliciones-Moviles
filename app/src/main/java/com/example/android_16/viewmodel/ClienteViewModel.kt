@@ -3,6 +3,7 @@ package com.example.android_16.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_16.data.ClientesApiProvider
+import com.example.android_16.data.ClientesApi
 import com.example.android_16.data.LocalDatabaseRepository
 import com.example.android_16.data.toDto
 import com.example.android_16.model.Cliente
@@ -30,7 +31,9 @@ data class ClienteFormState(
     val mensajeExito: String? = null
 )
 
-class ClienteViewModel : ViewModel() {
+class ClienteViewModel(
+    private val clientesApi: ClientesApi = ClientesApiProvider.servicio
+) : ViewModel() {
 
     private val repository = LocalDatabaseRepository
 
@@ -47,7 +50,7 @@ class ClienteViewModel : ViewModel() {
     fun sincronizarClientes() {
         viewModelScope.launch {
             try {
-                ClientesApiProvider.servicio.listar().forEach { remoto ->
+                clientesApi.listar().forEach { remoto ->
                     val actual = repository.clientes.value.firstOrNull { it.id == remoto.id }
                     val usuario = repository.usuarioActual.value
                     repository.aplicarClienteDesdeServidor(
@@ -208,7 +211,7 @@ class ClienteViewModel : ViewModel() {
         repository.desactivarCliente(clienteId)
         viewModelScope.launch {
             try {
-                ClientesApiProvider.servicio.desactivar(clienteId)
+                clientesApi.desactivar(clienteId)
                 _estadoMicroservicio.value = "Cliente desactivado en el microservicio."
             } catch (error: Exception) {
                 _estadoMicroservicio.value = "Cambio local guardado; microservicio sin conexión."
@@ -220,8 +223,8 @@ class ClienteViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val dto = cliente.toDto()
-                if (esNuevo) ClientesApiProvider.servicio.crear(dto)
-                else ClientesApiProvider.servicio.actualizar(cliente.id, dto)
+                if (esNuevo) clientesApi.crear(dto)
+                else clientesApi.actualizar(cliente.id, dto)
                 _estadoMicroservicio.value = "Cliente sincronizado con Spring Boot."
             } catch (error: Exception) {
                 _estadoMicroservicio.value = "Guardado local; microservicio sin conexión. Se sincronizará después."

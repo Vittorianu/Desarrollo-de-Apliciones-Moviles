@@ -6,6 +6,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.TestPropertySource;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -17,6 +18,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@TestPropertySource(properties = {
+        "spring.datasource.url=jdbc:h2:mem:tratohecho-tests;DB_CLOSE_DELAY=-1",
+        "spring.jpa.hibernate.ddl-auto=create-drop"
+})
 class ClienteControllerTest {
     @Autowired
     private MockMvc mvc;
@@ -54,5 +59,32 @@ class ClienteControllerTest {
         mvc.perform(get("/api/v1/clientes/CLI-TEST-1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.activo").value(false));
+    }
+
+    @Test
+    void ejecutaCrudDeCotizacionesOrdenesYFacturas() throws Exception {
+        verificarCrud("cotizaciones", "COT-TEST-1", "folio", "COT-TEST-1", "COT-TEST-1-EDIT");
+        verificarCrud("ordenes-compra", "OC-TEST-1", "numeroOrden", "OC-900", "OC-901");
+        verificarCrud("facturas", "FAC-TEST-1", "folioFactura", "F-900", "F-901");
+    }
+
+    private void verificarCrud(String recurso, String id, String propiedad, String inicial, String actualizado)
+            throws Exception {
+        String uri = "/api/v1/" + recurso;
+        String body = "{\"id\":\"" + id + "\",\"" + propiedad + "\":\"" + inicial + "\"}";
+        String update = "{\"id\":\"" + id + "\",\"" + propiedad + "\":\"" + actualizado + "\"}";
+
+        mvc.perform(post(uri).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.tipoRecurso").value(recurso));
+        mvc.perform(get(uri + "/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenidoJson").value(org.hamcrest.Matchers.containsString(inicial)));
+        mvc.perform(put(uri + "/" + id).contentType(MediaType.APPLICATION_JSON).content(update))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenidoJson").value(org.hamcrest.Matchers.containsString(actualizado)));
+        mvc.perform(delete(uri + "/" + id)).andExpect(status().isNoContent());
+        mvc.perform(get(uri + "/" + id)).andExpect(status().isNotFound());
     }
 }

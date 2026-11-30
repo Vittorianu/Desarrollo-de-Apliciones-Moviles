@@ -26,10 +26,13 @@ data class ResumenIndicadores(
     val montoAceptadoFacturadoUF: BigDecimal = BigDecimal.ZERO
 )
 
-class IndicadoresViewModel : ViewModel() {
+class IndicadoresViewModel(
+    private val cargarIndicadores: suspend () -> List<IndicadorEconomico> = {
+        MindicadorRepository().obtenerIndicadores()
+    }
+) : ViewModel() {
 
     private val repository = LocalDatabaseRepository
-    private val indicadorRemoto = MindicadorRepository()
 
     val cotizaciones: StateFlow<List<Cotizacion>> = repository.cotizaciones
     private val _indicadores = MutableStateFlow(repository.indicadores.value)
@@ -44,7 +47,7 @@ class IndicadoresViewModel : ViewModel() {
             _cargandoIndicadores.value = true
             _errorIndicadores.value = null
             try {
-                val actuales = indicadorRemoto.obtenerIndicadores()
+                val actuales = cargarIndicadores()
                 if (actuales.isEmpty()) {
                     _errorIndicadores.value = "La API no devolvió indicadores. Se conservan los datos de prueba."
                 } else {

@@ -1,7 +1,9 @@
 package com.example.android_16.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.android_16.data.LocalDatabaseRepository
+import com.example.android_16.data.RegistrosApiProvider
 import com.example.android_16.model.Cliente
 import com.example.android_16.model.Cotizacion
 import com.example.android_16.model.EstadoCotizacion
@@ -12,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 data class CotizacionFormState(
@@ -43,6 +46,8 @@ class CotizacionViewModel : ViewModel() {
 
     private val _formState = MutableStateFlow(CotizacionFormState())
     val formState: StateFlow<CotizacionFormState> = _formState.asStateFlow()
+    private val _estadoMicroservicio = MutableStateFlow<String?>(null)
+    val estadoMicroservicio: StateFlow<String?> = _estadoMicroservicio.asStateFlow()
 
     val cotizaciones: StateFlow<List<Cotizacion>> = repository.cotizaciones
     val clientes: StateFlow<List<Cliente>> = repository.clientes
@@ -188,6 +193,7 @@ class CotizacionViewModel : ViewModel() {
 
         repository.guardarBorradorCotizacion(cot, offline = modoOffline)
         _formState.update { it.copy(mensajeExito = "Borrador guardado correctamente.") }
+        if (!modoOffline) sincronizarCotizacion(cot.id)
         return true
     }
 
@@ -213,6 +219,7 @@ class CotizacionViewModel : ViewModel() {
         val res = repository.enviarCotizacion(state.id, state.contactoEmail)
         if (res is Resultado.Exito) {
             _formState.update { it.copy(mensajeExito = res.datos, mostrandoVistaPreviaPDF = false) }
+            sincronizarCotizacion(state.id)
         }
         return res
     }
@@ -222,11 +229,30 @@ class CotizacionViewModel : ViewModel() {
     }
 
     fun descartarBorrador(cotizacionId: String): Boolean {
-        return repository.descartarBorrador(cotizacionId)
+        val descartada = repository.descartarBorrador(cotizacionId)
+        if (descartada) {
+            viewModelScope.launch {
+                runCatching { RegistrosApiProvider.eliminarCotizacion(cotizacionId) }
+            }
+        }
+        return descartada
     }
 
     fun simularRespuestaWebPlataforma(cotizacionId: String, aceptada: Boolean) {
         val nuevoEst = if (aceptada) EstadoCotizacion.ACEPTADA else EstadoCotizacion.RECHAZADA
         repository.actualizarEstadoWebPlataforma(cotizacionId, nuevoEst)
+        sincronizarCotizacion(cotizacionId)
+    }
+
+    private fun sincronizarCotizacion(id: String) {
+        val cotizacion = repository.cotizaciones.value.firstOrNull { it.id == id } ?: return
+        viewModelScope.launch {
+            try {
+                RegistrosApiProvider.guardarCotizacion(cotizacion)
+                _estadoMicroservicio.value = "Cotización sincronizada con Spring Boot."
+            } catch (error: Exception) {
+                _estadoMicroservicio.value = "Cotización guardada localmente; microservicio sin conexión."
+            }
+        }
     }
 }

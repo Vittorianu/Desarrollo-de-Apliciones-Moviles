@@ -47,6 +47,7 @@ fun QuoteListScreen(
     val cotizaciones by viewModel.cotizaciones.collectAsState()
     val filtroEstado by viewModel.filtroEstado.collectAsState()
     val busqueda by viewModel.busqueda.collectAsState()
+    val estadoMicroservicio by viewModel.estadoMicroservicio.collectAsState()
 
     val cotizacionesFiltradas = cotizaciones.filter { cot ->
         val coincideEstado = filtroEstado == null || cot.estadoComercial == filtroEstado
@@ -86,6 +87,8 @@ fun QuoteListScreen(
             )
 
             Spacer(modifier = Modifier.height(8.dp))
+
+            estadoMicroservicio?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 
             // Filter Chips Row
             LazyRow(

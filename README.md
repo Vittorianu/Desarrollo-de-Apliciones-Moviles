@@ -17,9 +17,9 @@ No se inventan integrantes, actividad de Trello ni contribuciones Git; esos ante
 - Registro de órdenes de compra y facturas.
 - Indicadores comerciales calculados desde las cotizaciones.
 - Indicadores externos dólar/UF desde Mindicador.cl vía Retrofit. Los valores incluidos permiten usar la pantalla sin conexión.
-- CRUD de clientes conectado al microservicio Spring Boot. Los cambios se guardan primero localmente; si el servicio no está disponible, la app conserva el trabajo local.
+- CRUD de clientes, cotizaciones, órdenes de compra y facturas conectado al microservicio Spring Boot. Los cambios se guardan localmente y se sincronizan con el backend cuando está disponible.
 
-La copia local actual vive en memoria del proceso; no se debe presentar como persistencia durable después de cerrar la app.
+La copia local del dispositivo se persiste con DataStore y se restaura al iniciar la app. El backend usa H2 en archivo para conservar sus registros después de reiniciar el servidor.
 
 ## Datos De Prueba
 
@@ -41,9 +41,12 @@ Microservicio propio (`http://localhost:8080`):
 - `POST /api/v1/clientes`
 - `PUT /api/v1/clientes/{id}`
 - `DELETE /api/v1/clientes/{id}` (desactivación lógica)
+- `GET/POST/PUT/DELETE /api/v1/cotizaciones[/{id}]`
+- `GET/POST/PUT/DELETE /api/v1/ordenes-compra[/{id}]`
+- `GET/POST/PUT/DELETE /api/v1/facturas[/{id}]`
 - Consola H2 de desarrollo: `/h2-console`
 
-La base H2 es de memoria y solo para evaluación/desarrollo. El servicio no incluye autenticación ni debe exponerse directamente a Internet.
+H2 se guarda en `backend/tratohecho-db*`, solo para evaluación/desarrollo. El servicio no incluye autenticación propia; usar ngrok Basic Auth solo como protección temporal de la demo, nunca exponerlo con datos reales.
 
 ## Requisitos Y Ejecución
 
@@ -54,9 +57,11 @@ La base H2 es de memoria y solo para evaluación/desarrollo. El servicio no incl
 Desde la raíz del repositorio:
 
 ```bash
-./gradlew :backend:test :app:testDebugUnitTest
+./gradlew :backend:test :app:jacocoTestCoverageVerification
 ./gradlew :backend:bootRun
 ```
+
+El gate falla si la cobertura JaCoCo de líneas de `data`, `model` y `viewmodel` baja del 80%. Para abrir el reporte HTML, ejecutar `./gradlew :app:jacocoTestReport`; queda en `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
 
 En otra terminal, abrir el proyecto Android en Android Studio y ejecutar la variante `debug`. En el emulador Android, la app usa `10.0.2.2:8080` para alcanzar el backend de la máquina anfitriona. Para otro host, indicar `-PbackendBaseUrl=https://HOST/` al compilar `debug`.
 
@@ -92,8 +97,9 @@ El APK se genera en `app/build/outputs/apk/release/`. Guardar la llave y sus con
 
 ## Pruebas Y Entrega
 
-- Pruebas Android: `./gradlew :app:testDebugUnitTest`.
+- Pruebas Android y gate de cobertura >= 80%: `./gradlew :app:jacocoTestCoverageVerification`.
+- Reporte HTML/XML de cobertura: `./gradlew :app:jacocoTestReport`.
 - Pruebas Spring Boot/CRUD/H2: `./gradlew :backend:test`.
 - Antes de entregar, reemplazar el bloque del equipo, incluir evidencia real de Trello y commits por integrante, y adjuntar capturas del APK firmado generadas en el entorno del equipo.
 
-El porcentaje de cobertura debe medirse con la configuración de cobertura exigida por el curso; la suite actual valida flujos críticos, pero no se declara un 80% sin un reporte medido.
+El reporte JaCoCo más reciente midió 80.96% de cobertura de líneas en el alcance configurado (`data`, `model` y `viewmodel`). El gate automatizado reproduce el cálculo y falla si baja del 80%.

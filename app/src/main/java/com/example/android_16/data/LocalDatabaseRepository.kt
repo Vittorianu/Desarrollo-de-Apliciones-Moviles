@@ -1,13 +1,78 @@
 package com.example.android_16.data
 
+import android.content.Context
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonDeserializer
+import com.google.gson.JsonPrimitive
 import com.example.android_16.model.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
+private data class BusinessSnapshot(
+    val clientes: List<Cliente>,
+    val cotizaciones: List<Cotizacion>,
+    val ordenesCompra: List<OrdenCompra>,
+    val facturas: List<Factura>,
+    val indicadores: List<IndicadorEconomico>
+)
+
 object LocalDatabaseRepository {
+    private val persistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val gson = GsonBuilder()
+        .registerTypeAdapter(LocalDate::class.java, com.google.gson.JsonSerializer<LocalDate> { value, _, _ -> JsonPrimitive(value.toString()) })
+        .registerTypeAdapter(LocalDate::class.java, JsonDeserializer<LocalDate> { json, _, _ -> LocalDate.parse(json.asString) })
+        .create()
+    @Volatile private var businessStore: TratoHechoDataStore? = null
+    @Volatile private var initialized = false
+
+    suspend fun initialize(context: Context) {
+        if (initialized) return
+        val store = TratoHechoDataStore(context.applicationContext)
+        businessStore = store
+        val saved = withContext(Dispatchers.IO) { store.obtenerSnapshotNegocio().first() }
+        if (saved.isNullOrBlank()) {
+            guardarSnapshotNegocio()
+        } else {
+            restaurarSnapshotNegocio(saved)
+        }
+        initialized = true
+    }
+
+    internal fun serializarSnapshotNegocio(): String = gson.toJson(
+        BusinessSnapshot(
+            clientes = _clientes.value,
+            cotizaciones = _cotizaciones.value,
+            ordenesCompra = _ordenesCompra.value,
+            facturas = _facturas.value,
+            indicadores = _indicadores.value
+        )
+    )
+
+    internal fun restaurarSnapshotNegocio(json: String): Boolean {
+        val snapshot = runCatching { gson.fromJson(json, BusinessSnapshot::class.java) }.getOrNull() ?: return false
+        _clientes.value = snapshot.clientes.orEmpty()
+        _cotizaciones.value = snapshot.cotizaciones.orEmpty()
+        _ordenesCompra.value = snapshot.ordenesCompra.orEmpty()
+        _facturas.value = snapshot.facturas.orEmpty()
+        if (!snapshot.indicadores.isNullOrEmpty()) _indicadores.value = snapshot.indicadores
+        return true
+    }
+
+    private fun guardarSnapshotNegocio() {
+        val store = businessStore ?: return
+        persistenceScope.launch {
+            store.guardarSnapshotNegocio(serializarSnapshotNegocio())
+        }
+    }
 
     // --- Data Caches ---
     private val _empresa = MutableStateFlow<Empresa?>(
@@ -205,6 +270,7 @@ object LocalDatabaseRepository {
                 list + clienteAguardar
             }
         }
+        guardarSnapshotNegocio()
         return null
     }
 
@@ -212,6 +278,7 @@ object LocalDatabaseRepository {
         _clientes.update { list ->
             list.map { if (it.id == clienteId) it.copy(activo = false) else it }
         }
+        guardarSnapshotNegocio()
     }
 
     fun aplicarClienteDesdeServidor(cliente: Cliente) {
@@ -219,6 +286,7 @@ object LocalDatabaseRepository {
             val index = list.indexOfFirst { it.id == cliente.id }
             if (index >= 0) list.toMutableList().apply { set(index, cliente) } else list + cliente
         }
+        guardarSnapshotNegocio()
     }
 
     // --- Quote Operations ---
@@ -240,6 +308,7 @@ object LocalDatabaseRepository {
                 list + cotToSave
             }
         }
+        guardarSnapshotNegocio()
     }
 
     fun enviarCotizacion(cotizacionId: String, emailDestino: String): Resultado<String> {
@@ -268,6 +337,7 @@ object LocalDatabaseRepository {
                 } else it
             }
         }
+        guardarSnapshotNegocio()
         return Resultado.Exito("Cotización ${cot.folio} enviada exitosamente a $emailDestino con PDF adjunto.")
     }
 
@@ -288,6 +358,7 @@ object LocalDatabaseRepository {
         )
 
         _cotizaciones.update { it + copia }
+        guardarSnapshotNegocio()
         return copia
     }
 
@@ -296,6 +367,7 @@ object LocalDatabaseRepository {
         if (cot.estadoComercial != EstadoCotizacion.BORRADOR) return false
 
         _cotizaciones.update { list -> list.filterNot { it.id == cotizacionId } }
+        guardarSnapshotNegocio()
         return true
     }
 
@@ -308,6 +380,7 @@ object LocalDatabaseRepository {
                 } else it
             }
         }
+        guardarSnapshotNegocio()
     }
 
     // --- Billing Operations ---
@@ -320,6 +393,7 @@ object LocalDatabaseRepository {
         }
 
         _ordenesCompra.update { it + orden }
+        guardarSnapshotNegocio()
         return Resultado.Exito("Orden de compra N° ${orden.numeroOrden} registrada correctamente.")
     }
 
@@ -340,6 +414,7 @@ object LocalDatabaseRepository {
                 } else it
             }
         }
+        guardarSnapshotNegocio()
         return Resultado.Exito("Factura N° ${factura.folioFactura} registrada. Cotización paso a estado FACTURADA.")
     }
 
@@ -362,6 +437,7 @@ object LocalDatabaseRepository {
                 } else it
             }
         }
+        guardarSnapshotNegocio()
         return count
     }
 }
