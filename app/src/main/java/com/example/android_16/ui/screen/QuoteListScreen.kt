@@ -25,12 +25,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.android_16.data.DatosRemotosRepository
+import com.example.android_16.data.OpcionCatalogoDto
 import com.example.android_16.model.Cotizacion
 import com.example.android_16.model.EstadoCotizacion
 import com.example.android_16.ui.components.StatusBadge
@@ -48,6 +54,18 @@ fun QuoteListScreen(
     val filtroEstado by viewModel.filtroEstado.collectAsState()
     val busqueda by viewModel.busqueda.collectAsState()
     val estadoMicroservicio by viewModel.estadoMicroservicio.collectAsState()
+    var estadosApi by remember { mutableStateOf<List<OpcionCatalogoDto>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        runCatching { DatosRemotosRepository.sincronizarCotizaciones() }
+        runCatching { estadosApi = DatosRemotosRepository.cargarCatalogos().estadosCotizacion }
+    }
+
+    val estadosDisponibles = estadosApi.mapNotNull { opcion ->
+        EstadoCotizacion.values().firstOrNull { it.name == opcion.codigo }?.let { it to opcion.etiqueta }
+    }.ifEmpty {
+        EstadoCotizacion.values().map { it to it.etiqueta }
+    }
 
     val cotizacionesFiltradas = cotizaciones.filter { cot ->
         val coincideEstado = filtroEstado == null || cot.estadoComercial == filtroEstado
@@ -102,12 +120,12 @@ fun QuoteListScreen(
                         label = { Text("Todos (${cotizaciones.size})") }
                     )
                 }
-                items(EstadoCotizacion.values()) { est ->
+                items(estadosDisponibles) { (est, etiqueta) ->
                     val cant = cotizaciones.count { it.estadoComercial == est }
                     FilterChip(
                         selected = filtroEstado == est,
                         onClick = { viewModel.onFiltroEstadoChanged(est) },
-                        label = { Text("${est.etiqueta} ($cant)") }
+                        label = { Text("$etiqueta ($cant)") }
                     )
                 }
             }

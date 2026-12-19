@@ -30,6 +30,12 @@ data class RegistroRemotoDto(
 )
 
 interface RegistrosApi {
+    @GET("api/v1/cotizaciones")
+    suspend fun listarCotizaciones(): List<RegistroRemotoDto>
+
+    @GET("api/v1/catalogos")
+    suspend fun listarCatalogos(): CatalogosDto
+
     @GET("api/v1/cotizaciones/{id}")
     suspend fun obtenerCotizacion(@Path("id") id: String): RegistroRemotoDto
 
@@ -88,6 +94,12 @@ object RegistrosApiProvider {
             .build()
             .create(RegistrosApi::class.java)
     }
+
+    suspend fun listarCotizaciones(): List<Cotizacion> = servicio.listarCotizaciones().mapNotNull { registro ->
+        runCatching { gson.fromJson(registro.contenidoJson, Cotizacion::class.java) }.getOrNull()
+    }
+
+    suspend fun listarCatalogos(): CatalogosDto = servicio.listarCatalogos()
 
     suspend fun guardarCotizacion(cotizacion: Cotizacion) {
         val payload = gson.toJsonTree(cotizacion)

@@ -147,6 +147,10 @@ class TratoHechoUnitTest {
             EstadoCotizacion.FACTURADA,
             repo.cotizaciones.value.first { it.id == "COT-1003" }.estadoComercial
         )
+
+        val cotizacionRemota = repo.cotizaciones.value.first()
+        repo.aplicarCotizacionesDesdeServidor(listOf(cotizacionRemota))
+        assertEquals(listOf(cotizacionRemota), repo.cotizaciones.value)
     }
 
     @Test
@@ -375,7 +379,10 @@ class TratoHechoUnitTest {
 
     @Test
     fun clienteViewModelSincronizaCreaActualizaYDesactivaConApiFalsa() = runTest {
-        var remoto = listOf(ClienteDto("CLI-REMOTE", "Cliente remoto", "10.111.111-1", "Centro", true))
+        var remoto = listOf(
+            ClienteDto("CLI-REMOTE", "Cliente remoto", "10.111.111-1", "Centro", true),
+            ClienteDto("CLI-101", "Cliente inicial", "77.123.456-7", "Concepción", true)
+        )
         var creado: ClienteDto? = null
         var actualizado: ClienteDto? = null
         var desactivado: String? = null

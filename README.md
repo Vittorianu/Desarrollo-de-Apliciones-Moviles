@@ -30,6 +30,7 @@ API externa, sin clave:
 Microservicio propio (`http://localhost:8080`):
 
 - `GET /api/v1/clientes`
+- `GET /api/v1/catalogos` (monedas y estados disponibles para los selectores)
 - `GET /api/v1/clientes/{id}`
 - `POST /api/v1/clientes`
 - `PUT /api/v1/clientes/{id}`
@@ -39,12 +40,16 @@ Microservicio propio (`http://localhost:8080`):
 - `GET/POST/PUT/DELETE /api/v1/facturas[/{id}]`
 - Consola H2 de desarrollo: `/h2-console`
 
-H2 se guarda en `backend/tratohecho-db*`, solo para evaluación/desarrollo. El servicio no incluye autenticación propia; usar ngrok Basic Auth solo como protección temporal de la demo, nunca exponerlo con datos reales.
+H2 se guarda en `tratohecho-db*` en la carpeta raíz, solo para evaluación/desarrollo. La base carga al iniciar los mismos registros demo que se muestran en la app. El servicio no incluye autenticación propia; usar ngrok Basic Auth solo como protección temporal de la demo, nunca exponerlo con datos reales.
+
+Al abrir cotizaciones, facturación o el formulario de cotización, la app obtiene del backend las cotizaciones, clientes y catálogos que alimentan sus selectores. La copia local queda como caché si el servidor no está disponible y conserva cambios locales pendientes.
+
+Para consultar los registros desde Postman, importa la colección [Trato-Hecho-API.postman_collection.json](postman/Trato-Hecho-API.postman_collection.json) y sigue [POSTMAN_EVALUACION.md](POSTMAN_EVALUACION.md).
 
 ## Requisitos Y Ejecución
 
 - JDK 17.
-- Android SDK con API 36 y un emulador/dispositivo para ejecutar la app.
+- Android SDK con API 36 y un emulador/dispositivo para ejecutar la app. La app se puede instalar desde Android 8 (API 26).
 - Android Studio o Gradle Wrapper.
 
 Desde la raíz del repositorio:
@@ -56,7 +61,13 @@ Desde la raíz del repositorio:
 
 El gate falla si la cobertura JaCoCo de líneas de `data`, `model` y `viewmodel` baja del 80%. Para abrir el reporte HTML, ejecutar `./gradlew :app:jacocoTestReport`; queda en `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
 
-En otra terminal, abrir el proyecto Android en Android Studio y ejecutar la variante `debug`. En el emulador Android, la app usa `10.0.2.2:8080` para alcanzar el backend de la máquina anfitriona. Para otro host, indicar `-PbackendBaseUrl=https://HOST/` al compilar `debug`.
+En otra terminal, abrir el proyecto Android en Android Studio y ejecutar la variante `debug`. Para generar el APK de demostración firmado con la llave de debug:
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. En el emulador Android, la app usa `10.0.2.2:8080` para alcanzar el backend de la máquina anfitriona. En un teléfono conectado a la misma red Wi-Fi, usar la IP LAN del equipo que ejecuta Spring Boot, por ejemplo `-PbackendBaseUrl=http://192.168.1.20:8080/`; permitir el puerto 8080 en el firewall. Para un host externo, usar HTTPS y pasar `-PbackendBaseUrl=https://HOST/` al compilar `debug`.
 
 Para exponer el backend con un túnel HTTPS temporal protegido por ngrok, con ngrok instalado y autenticado en la máquina anfitriona:
 
@@ -90,9 +101,11 @@ El APK se genera en `app/build/outputs/apk/release/`. Guardar la llave y sus con
 
 ## Pruebas Y Entrega
 
+- Ejecución reproducible de pruebas, cobertura, APK y log fechado: `bash scripts/evidencia-evaluacion.sh http://IP-DEL-EQUIPO:8080/`. El script fuerza la ejecución de todas las tareas y guarda el resumen en `evidencias/`.
 - Pruebas Android y gate de cobertura >= 80%: `./gradlew :app:jacocoTestCoverageVerification`.
 - Reporte HTML/XML de cobertura: `./gradlew :app:jacocoTestReport`.
 - Pruebas Spring Boot/CRUD/H2: `./gradlew :backend:test`.
+- APK debug firmado para mostrar/instalar en los equipos: `./gradlew :app:assembleDebug`.
 - Antes de entregar, reemplazar el bloque del equipo, incluir evidencia real de Trello y commits por integrante, y adjuntar capturas del APK firmado generadas en el entorno del equipo.
 
 El reporte JaCoCo más reciente midió 80.96% de cobertura de líneas en el alcance configurado (`data`, `model` y `viewmodel`). El gate automatizado reproduce el cálculo y falla si baja del 80%.

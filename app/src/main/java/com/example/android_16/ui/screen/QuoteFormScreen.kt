@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.android_16.data.DatosRemotosRepository
+import com.example.android_16.data.MonedaCatalogoDto
 import com.example.android_16.model.Moneda
 import com.example.android_16.ui.components.ValidatedTextField
 import com.example.android_16.viewmodel.CotizacionViewModel
@@ -66,6 +69,12 @@ fun QuoteFormScreen(
     val scrollState = rememberScrollState()
 
     var clienteMenuExpanded by remember { mutableStateOf(false) }
+    var monedasApi by remember { mutableStateOf<List<MonedaCatalogoDto>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        runCatching { DatosRemotosRepository.sincronizarClientes() }
+        runCatching { monedasApi = DatosRemotosRepository.cargarCatalogos().monedas }
+    }
 
     Scaffold { innerPadding ->
         Column(
@@ -129,12 +138,18 @@ fun QuoteFormScreen(
             // Currency Selector Chips
             Text(text = "Moneda / Unidad de Expresión:", fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Moneda.values().forEach { mon ->
+                val monedasDisponibles = monedasApi.ifEmpty {
+                    Moneda.values().map { MonedaCatalogoDto(it.codigo, it.simbolo, it.decimales) }
+                }
+                monedasDisponibles.forEach { opcion ->
+                    val mon = Moneda.values().firstOrNull { it.codigo == opcion.codigo }
+                    if (mon != null) {
                     FilterChip(
                         selected = state.moneda == mon,
                         onClick = { viewModel.seleccionarMoneda(mon) },
-                        label = { Text("${mon.codigo} (${mon.simbolo})") }
+                            label = { Text("${opcion.codigo} (${opcion.simbolo})") }
                     )
+                    }
                 }
             }
 

@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "4d776330-2030-4c5d-96a1-7e53cb4a9f11",
+    "name": "Trato Hecho API",
+    "description": "Consultas de demostración para la API Spring Boot de Trato Hecho. Los recursos comerciales devuelven contenidoJson como una cadena JSON dentro del registro.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      { "key": "username", "value": "{{apiUser}}", "type": "string" },
+      { "key": "password", "value": "{{apiPassword}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "Clientes",
+      "item": [
+        {
+          "name": "Listar clientes demo",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/clientes" }
+        },
+        {
+          "name": "Ver cliente CLI-101",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/clientes/{{clientId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Cotizaciones",
+      "description": "El backend inicia con tres registros demo: COT-1001 enviada, COT-1002 aceptada y COT-1003 facturada.",
+      "item": [
+        {
+          "name": "Listar cotizaciones",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/cotizaciones" }
+        },
+        {
+          "name": "Ver cotización COT-1001",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/cotizaciones/{{quoteId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Órdenes de compra",
+      "item": [
+        {
+          "name": "Listar órdenes de compra",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/ordenes-compra" }
+        },
+        {
+          "name": "Ver orden OC-DEMO-1",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/ordenes-compra/{{orderId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Facturas",
+      "item": [
+        {
+          "name": "Listar facturas",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/facturas" }
+        },
+        {
+          "name": "Ver factura FAC-DEMO-1",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/facturas/{{invoiceId}}" }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "apiUser", "value": "", "type": "string" },
+    { "key": "apiPassword", "value": "", "type": "string" },
+    { "key": "clientId", "value": "CLI-101", "type": "string" },
+    { "key": "quoteId", "value": "COT-1001", "type": "string" },
+    { "key": "orderId", "value": "OC-DEMO-1", "type": "string" },
+    { "key": "invoiceId", "value": "FAC-DEMO-1", "type": "string" }
+  ]
+}

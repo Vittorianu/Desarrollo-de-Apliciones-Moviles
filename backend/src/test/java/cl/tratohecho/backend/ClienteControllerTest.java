@@ -34,6 +34,30 @@ class ClienteControllerTest {
                 .andExpect(jsonPath("$[0].id").exists());
     }
 
+        @Test
+        void listaCatalogosParaLosSelectoresDeLaApp() throws Exception {
+                mvc.perform(get("/api/v1/catalogos"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.monedas", hasSize(3)))
+                                .andExpect(jsonPath("$.monedas[0].codigo").value("CLP"))
+                                .andExpect(jsonPath("$.estadosCotizacion", hasSize(5)))
+                                .andExpect(jsonPath("$.estadosCotizacion[2].codigo").value("ACEPTADA"));
+        }
+
+    @Test
+    void listaDatosComercialesDemoParaPostman() throws Exception {
+        mvc.perform(get("/api/v1/cotizaciones"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[0].tipoRecurso").value("cotizaciones"));
+        mvc.perform(get("/api/v1/ordenes-compra"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("OC-DEMO-1"));
+        mvc.perform(get("/api/v1/facturas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("FAC-DEMO-1"));
+    }
+
     @Test
     void ejecutaCrudDeCliente() throws Exception {
         String cliente = """

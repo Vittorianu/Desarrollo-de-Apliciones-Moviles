@@ -50,11 +50,10 @@ class ClienteViewModel(
     fun sincronizarClientes() {
         viewModelScope.launch {
             try {
-                clientesApi.listar().forEach { remoto ->
+                val remotos = clientesApi.listar().map { remoto ->
                     val actual = repository.clientes.value.firstOrNull { it.id == remoto.id }
                     val usuario = repository.usuarioActual.value
-                    repository.aplicarClienteDesdeServidor(
-                        Cliente(
+                    Cliente(
                             id = remoto.id,
                             empresaId = actual?.empresaId ?: usuario?.empresaId.orEmpty(),
                             usuarioPropietarioId = actual?.usuarioPropietarioId ?: usuario?.id.orEmpty(),
@@ -68,8 +67,8 @@ class ClienteViewModel(
                             activo = remoto.activo,
                             estadoSync = EstadoSincronizacion.SINCRONIZADO
                         )
-                    )
                 }
+                repository.reemplazarClientesDesdeServidor(remotos)
                 _estadoMicroservicio.value = "Clientes sincronizados con Spring Boot."
             } catch (error: Exception) {
                 _estadoMicroservicio.value = "Microservicio sin conexión; se conservan los datos locales."

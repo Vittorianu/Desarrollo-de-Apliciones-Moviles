@@ -289,7 +289,25 @@ object LocalDatabaseRepository {
         guardarSnapshotNegocio()
     }
 
+    fun reemplazarClientesDesdeServidor(clientes: List<Cliente>) {
+        val idsRemotos = clientes.mapTo(mutableSetOf()) { it.id }
+        val pendientes = _clientes.value.filter {
+            it.estadoSync == EstadoSincronizacion.PENDIENTE && it.id !in idsRemotos
+        }
+        _clientes.value = clientes + pendientes
+        guardarSnapshotNegocio()
+    }
+
     // --- Quote Operations ---
+    fun aplicarCotizacionesDesdeServidor(cotizaciones: List<Cotizacion>) {
+        val idsRemotos = cotizaciones.mapTo(mutableSetOf()) { it.id }
+        val pendientes = _cotizaciones.value.filter {
+            it.estadoSync == EstadoSincronizacion.PENDIENTE && it.id !in idsRemotos
+        }
+        _cotizaciones.value = cotizaciones + pendientes
+        guardarSnapshotNegocio()
+    }
+
     fun guardarBorradorCotizacion(cotizacion: Cotizacion, offline: Boolean = false) {
         val user = _usuarioActual.value ?: return
         val syncStatus = if (offline) EstadoSincronizacion.PENDIENTE else EstadoSincronizacion.SINCRONIZADO
